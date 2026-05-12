@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro Padre - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="loader" style="display: none;">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header>
+        <div class="logo" onclick="window.location.href='index.html'" style="cursor:pointer">
+            ⚙️$ CBTIS PAY
+        </div>
+        <div style="font-size: 0.8rem;">REGISTRO DE TUTOR</div>
+    </header>
+
+    <div class="container" style="max-width: 500px;">
+        <div class="card">
+            <h2 style="color: var(--guinda); text-align: center; margin-bottom: 20px;">Datos del Padre o Tutor</h2>
+            
+            <form id="formRegistroPadre">
+                
+                <label for="nombre_tutor">Nombre Completo del Tutor</label>
+                <input type="text" id="nombre_tutor" placeholder="Ej. Roberto Pérez García" required>
+
+                <label for="telefono">Teléfono de Contacto</label>
+                <input type="tel" id="telefono" placeholder="10 dígitos" required pattern="[0-9]{10}">
+
+                <label for="email_tutor">Correo Electrónico (Usuario)</label>
+                <input type="email" id="email_tutor" placeholder="tutor@ejemplo.com" required>
+
+                <div style="background-color: #fff4f4; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid var(--guinda);">
+                    <label for="email_alumno" style="margin-bottom: 5px;">Correo del Alumno a Vincular</label>
+                    <p style="font-size: 0.75rem; color: #666; margin-bottom: 10px;">
+                        Introduce el correo institucional del alumno para gestionar su saldo.
+                    </p>
+                    <input type="email" id="email_alumno" placeholder="alumno@cbtis118.edu.mx" style="margin-bottom: 0;" required>
+                </div>
+
+                <label for="parentesco">Parentesco</label>
+                <select id="parentesco" required>
+                    <option value="padre">Padre</option>
+                    <option value="madre">Madre</option>
+                    <option value="tutor">Tutor Legal</option>
+                </select>
+
+                <label for="pass">Contraseña de Acceso</label>
+                <input type="password" id="pass" placeholder="••••••••" required minlength="8">
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px; border: none; cursor: pointer;">
+                    CREAR CUENTA DE TUTOR
+                </button>
+                
+                <a href="pre_registro.html" class="btn btn-outline" style="text-decoration: none; display: block; margin-top: 10px; text-align: center;">
+                    VOLVER
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        document.getElementById('formRegistroPadre').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loader = document.getElementById('loader');
+            loader.style.display = 'flex';
+
+           
+            const emailTutor = document.getElementById('email_tutor').value.toLowerCase().trim();
+            const emailAlumno = document.getElementById('email_alumno').value.toLowerCase().trim();
+            const nombre = document.getElementById('nombre_tutor').value;
+            const telefono = document.getElementById('telefono').value;
+            const parentesco = document.getElementById('parentesco').value;
+            const password = document.getElementById('pass').value;
+
+            try {
+               
+                const alumnoRef = doc(db, "usuarios", emailAlumno);
+                const alumnoSnap = await getDoc(alumnoRef);
+
+                if (!alumnoSnap.exists()) {
+                    alert("❌ El correo del alumno no está registrado en el sistema. Pide al alumno que se registre primero.");
+                    loader.style.display = 'none';
+                    return;
+                }
+
+               
+                const tutorRef = doc(db, "usuarios", emailTutor);
+                const tutorSnap = await getDoc(tutorRef);
+
+                if (tutorSnap.exists()) {
+                    alert("❌ Este correo de tutor ya está registrado.");
+                    loader.style.display = 'none';
+                    return;
+                }
+
+                
+                await setDoc(tutorRef, {
+                    nombre: nombre,
+                    correo: emailTutor,
+                    password: password,
+                    rol: "padre",
+                    telefono: telefono,
+                    parentesco: parentesco,
+                    alumnoVinculado: emailAlumno, // ID del alumno para las recargas
+                    fechaRegistro: new Date().toISOString()
+                });
+
+                alert("¡Registro de Tutor exitoso! Ya puedes iniciar sesión.");
+                window.location.href = "index.html";
+
+            } catch (error) {
+                console.error("Error:", error);
+                alert("Hubo un problema con el registro. Intenta más tarde.");
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

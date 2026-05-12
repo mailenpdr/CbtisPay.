@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Tienda - CBTIS PAY</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        :root { --guinda: #800000; }
+        
+        body { 
+            background: linear-gradient(-45deg, #800000, #4a0000, #2d3436, #000000); 
+            background-size: 400% 400%; 
+            animation: gradientBG 15s ease infinite; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .card { 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+        label { font-weight: 600; font-size: 0.8rem; color: #444; margin-top: 10px; display: block; }
+        input, select { margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header style="color: white; padding: 20px; text-align: center;">
+        <div class="logo" onclick="location.href='index.html'" style="cursor:pointer; font-weight: 800; font-size: 1.5rem;">
+            ⚙️$ CBTIS PAY
+        </div>
+        <div style="font-size: 0.8rem; opacity: 0.8;">REGISTRO DE ESTABLECIMIENTO</div>
+    </header>
+
+    <div class="container" style="max-width: 500px; margin: auto; padding: 20px;">
+        <div class="card">
+            <h2 style="color: var(--guinda); text-align: center; margin-bottom: 20px;">Datos del Comercio</h2>
+            
+            <form id="formRegistroTienda">
+                <label for="nombre_tienda">Nombre del Establecimiento</label>
+                <input type="text" id="nombre_tienda" placeholder="Ej. Cafetería Central Bloque A" required>
+
+                <label for="nombre_responsable">Nombre del Responsable</label>
+                <input type="text" id="nombre_responsable" placeholder="Nombre completo" required>
+
+                <label for="rfc_tienda">RFC (Identificación Fiscal)</label>
+                <input type="text" id="rfc_tienda" placeholder="RFC de la empresa o persona" required>
+
+                <label for="ubicacion_tienda">Ubicación dentro del Plantel</label>
+                <select id="ubicacion_tienda" required>
+                    <option value="" disabled selected>Selecciona ubicación</option>
+                    <option value="Cafeteria talleres">Cafetería talleres</option>
+                    <option value="Cafeteria canchas">Cafetería canchas</option>
+                    <option value="Tienda contenedor">Tienda contenedor</option>
+                    <option value="Papelería Institucional">Papelería Institucional</option>
+                    <option value="Kiosco central">Kiosco central</option>
+                    <option value="Kiosco N">Kiosco N</option>
+                </select>
+
+                <label for="email_tienda">Correo Electrónico de Negocio</label>
+                <input type="email" id="email_tienda" placeholder="tienda@ejemplo.com" required>
+
+                <label for="pass_tienda">Contraseña de Punto de Venta</label>
+                <input type="password" id="pass_tienda" placeholder="••••••••" required>
+
+                <button type="submit" id="btnRegistroTienda" class="btn btn-primary" style="width: 100%; margin-top: 20px; border: none; cursor: pointer; padding: 15px; background: var(--guinda); color: white; border-radius: 10px; font-weight: 700;">
+                    ACTIVAR PUNTO DE VENTA
+                </button>
+            </form>
+            
+            <button class="btn btn-outline" onclick="location.href='pre_registro.html'" style="margin-top: 15px; width: 100%; background: transparent; border: 1px solid #ccc; padding: 10px; border-radius: 10px; cursor: pointer;">
+                VOLVER
+            </button>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+    <script type="module">
+        import { registrarTiendaReal } from './script.js';
+        
+       
+        const form = document.getElementById('formRegistroTienda');
+        if(form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); 
+                registrarTiendaReal(); // Ejecuta la función en script.js
+            });
+        }
+
+    
+        window.addEventListener('load', () => {
+            const loader = document.getElementById('loader');
+            if (loader) loader.style.display = 'none';
+        });
+    </script>
+</body>
+</html>

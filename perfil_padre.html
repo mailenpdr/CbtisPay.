@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil Tutor - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .profile-header {
+            text-align: center;
+            padding: 30px 20px;
+            background: white;
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        .avatar-circle {
+            width: 100px;
+            height: 100px;
+            background: #4a4a4a;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            margin: 0 auto 15px;
+            border: 4px solid #f8f9fa;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .label { color: #888; font-size: 0.85rem; }
+        .value { font-weight: 600; color: #333; }
+        
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--guinda);
+            margin: 20px 0 10px 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-logout {
+            width: 100%;
+            margin-top: 30px;
+            background: #fff;
+            color: #ff4d4d;
+            border: 1px solid #ff4d4d;
+            padding: 15px;
+            border-radius: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_padre.html'">⬅️ Volver</div>
+        <div>Mi Cuenta</div>
+    </header>
+
+    <main class="container" style="padding-top: 0;">
+        <div class="profile-header">
+            <div class="avatar-circle" id="tutor-avatar">👤</div>
+            <h2 style="margin: 0;" id="tutor-nombre">Cargando...</h2>
+            <p style="color: #666; font-size: 0.9rem;">Padre de Familia / Tutor</p>
+        </div>
+
+        <div class="section-title">Datos del Tutor</div>
+        <div class="card">
+            <div class="info-row">
+                <span class="label">Correo / ID</span>
+                <span class="value" id="display-id-perfil">---</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Relación</span>
+                <span class="value">Representante Legal</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Seguridad</span>
+                <span class="value" style="color: #2ecc71;">Cuenta Protegida</span>
+            </div>
+        </div>
+
+        <div class="section-title">Hijo(a) Vinculado</div>
+        <div class="card" style="border-left: 5px solid var(--guinda);">
+            <div id="info-hijo">
+                <div class="info-row">
+                    <span class="label">Correo del Alumno</span>
+                    <span class="value" id="display-id-hijo">Cargando...</span>
+                </div>
+                <p style="font-size: 0.7rem; color: #999; margin-top: 10px;">
+                    * Este alumno recibirá las recargas que realices desde tu panel.
+                </p>
+            </div>
+        </div>
+
+        <button class="btn-logout" onclick="cerrarSesion()">
+            CERRAR SESIÓN
+        </button>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_padre.html">🏠 Inicio</a>
+        <a href="recargaspadre.html">💳 Recargar</a>
+        <a href="historial_padre.html">📊 Historial</a>
+        <a href="perfil_padre.html" class="active">👤 Perfil</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const tutorEmail = localStorage.getItem('usuarioActivo');
+
+        async function cargarDatosPerfil() {
+            if (!tutorEmail) { window.location.href = 'index.html'; return; }
+
+            document.getElementById('display-id-perfil').innerText = tutorEmail;
+
+            try {
+                const docRef = doc(db, "usuarios", tutorEmail);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const datos = docSnap.data();
+                    document.getElementById('tutor-nombre').innerText = datos.nombre || "Tutor CBTIS";
+                    document.getElementById('tutor-avatar').innerText = (datos.nombre || "T").charAt(0).toUpperCase();
+                    
+                  
+                    document.getElementById('display-id-hijo').innerText = datos.alumnoVinculado || "No vinculado";
+                }
+            } catch (error) {
+                console.error("Error cargando perfil:", error);
+            }
+        }
+
+        window.cerrarSesion = () => {
+            if(confirm("¿Deseas cerrar tu sesión de tutor?")) {
+                localStorage.clear();
+                window.location.href = 'index.html';
+            }
+        };
+
+        window.onload = cargarDatosPerfil;
+    </script>
+</body>
+</html>

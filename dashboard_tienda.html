@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Ventas - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        
+        .btn-scan {
+            background: linear-gradient(135deg, #800000 0%, #4a0000 100%);
+            color: white;
+            padding: 40px 20px;
+            border-radius: 30px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        .btn-scan:active { transform: scale(0.95); }
+        
+        .resumen-caja {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .grid-acciones {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 100px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header>
+        <div class="logo">⚙️ CBTIS PAY</div>
+        <div onclick="cerrarSesion()" style="cursor:pointer; font-size: 0.9rem;">Salir 🚪</div>
+    </header>
+
+    <main class="container">
+        <section class="welcome">
+            <h1 style="font-size: 1.8rem;">Panel de Comercio</h1>
+            <p>Sesión activa: <span id="display-id-tienda" style="font-weight: 700; color: #800000;">Cargando...</span></p>
+        </section>
+
+        <div class="btn-scan" onclick="location.href='pedidos.html'">
+            <div style="font-size: 3.5rem; margin-bottom: 10px;">📸</div>
+            <h2 style="margin: 0; letter-spacing: 2px; font-weight: 700;">COBRAR</h2>
+            <p style="margin: 5px 0 0; opacity: 0.8; font-size: 0.8rem;">ESCANEAR QR DE PAGO</p>
+        </div>
+
+        <div class="resumen-caja">
+            <div>
+                <p style="color: #888; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Ventas de hoy</p>
+                <h3 id="total-ventas-hoy" style="margin: 0; color: #2ecc71; font-size: 1.8rem;">$0.00</h3>
+            </div>
+            <div style="text-align: right;">
+                <p style="color: #888; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Tickets</p>
+                <h3 id="cantidad-tickets" style="margin: 0; color: #800000; font-size: 1.8rem;">0</h3>
+            </div>
+        </div>
+
+        <div class="grid-acciones">
+            <div class="card text-center" onclick="location.href='historial_tienda.html'" style="cursor:pointer; padding: 25px 10px;">
+                <div style="font-size: 2.2rem; margin-bottom: 10px;">📊</div>
+                <strong style="display:block; font-size: 0.85rem;">Corte de Caja</strong>
+            </div>
+
+            <div class="card text-center" onclick="location.href='pedidos.html'" style="cursor:pointer; padding: 25px 10px;">
+                <div style="font-size: 2.2rem; margin-bottom: 10px;">📋</div>
+                <strong style="display:block; font-size: 0.85rem;">Ver Pedidos</strong>
+            </div>
+
+            <div class="card text-center" onclick="location.href='inventario.html'" 
+                 style="cursor:pointer; grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 25px;">
+                <div style="font-size: 2rem;">🍎</div>
+                <div style="text-align: left;">
+                    <strong style="display:block; font-size: 1rem;">Gestionar Inventario</strong>
+                    <small style="color: #888;">Menú, Precios y Stock</small>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_tienda.html" class="active"><span>🏠</span>Inicio</a>
+        <a href="historial_tienda.html"><span>📊</span>Ventas</a>
+        <a href="perfil_tienda.html"><span>👤</span>Negocio</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, getDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const tiendaEmail = localStorage.getItem('usuarioActivo');
+
+        window.onload = async () => {
+            if (!tiendaEmail) { window.location.href = 'index.html'; return; }
+
+            
+            const tiendaSnap = await getDoc(doc(db, "usuarios", tiendaEmail));
+            if (tiendaSnap.exists()) {
+                document.getElementById('display-id-tienda').innerText = tiendaSnap.data().nombre;
+            }
+
+       
+            const hoy = new Date();
+            hoy.setHours(0,0,0,0);
+            const hoyISO = hoy.toISOString();
+
+            const q = query(
+                collection(db, "transacciones"), 
+                where("receptor", "==", tiendaEmail),
+                where("fecha", ">=", hoyISO)
+            );
+
+            onSnapshot(q, (snapshot) => {
+                let totalDinero = 0;
+                let totalTickets = 0;
+
+                snapshot.forEach((doc) => {
+                    totalDinero += doc.data().monto;
+                    totalTickets++;
+                });
+
+                document.getElementById('total-ventas-hoy').innerText = `$${totalDinero.toFixed(2)}`;
+                document.getElementById('cantidad-tickets').innerText = totalTickets;
+            });
+
+            setTimeout(() => { document.getElementById('loader').style.display = 'none'; }, 600);
+        };
+
+        window.cerrarSesion = () => {
+            localStorage.removeItem('usuarioActivo');
+            location.href = 'index.html';
+        };
+    </script>
+</body>
+</html>

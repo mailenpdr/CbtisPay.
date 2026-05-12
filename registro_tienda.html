@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro Establecimiento - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="loader" style="display: none;">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header>
+        <div class="logo" onclick="window.location.href='index.html'" style="cursor:pointer">
+            ⚙️$ CBTIS PAY
+        </div>
+        <div style="font-size: 0.8rem;">REGISTRO DE COMERCIO</div>
+    </header>
+
+    <div class="container" style="max-width: 500px;">
+        <div class="card">
+            <h2 style="color: var(--guinda); text-align: center; margin-bottom: 20px;">Datos del Establecimiento</h2>
+            
+            <form id="formRegistroTienda">
+                
+                <label for="nombre_negocio">Nombre del Negocio / Puesto</label>
+                <input type="text" id="nombre_negocio" placeholder="Ej. Cafetería Central" required>
+
+                <label for="encargado">Nombre del Encargado</label>
+                <input type="text" id="encargado" placeholder="Nombre completo" required>
+
+                <label for="ubicacion">Ubicación dentro del Plantel</label>
+                <select id="ubicacion" required>
+                    <option value="" disabled selected>Selecciona lugar</option>
+                    <option value="talleres">Área de Talleres</option>
+                    <option value="canchas">Área de Canchas</option>
+                    <option value="edificio_a">Edificio A (Entrada)</option>
+                    <option value="contenedor">Contenedor Exterior</option>
+                    <option value="kiosco">Kiosco Central</option>
+                </select>
+
+                <label for="correo_tienda">Correo Electrónico (Usuario)</label>
+                <input type="email" id="correo_tienda" placeholder="tienda@ejemplo.com" required>
+
+                <label for="pass_tienda">Contraseña de Acceso</label>
+                <input type="password" id="pass_tienda" placeholder="••••••••" required minlength="6">
+
+                <div style="background-color: #f9f9f9; padding: 10px; border-radius: 8px; margin-top: 15px; border: 1px solid #eee;">
+                    <p style="font-size: 0.75rem; color: #666;">
+                        ⚠️ Al registrarse, su cuenta entrará en estado de revisión para validar su permiso de comercio en el plantel.
+                    </p>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px; border: none; cursor: pointer;">
+                    REGISTRAR ESTABLECIMIENTO
+                </button>
+                
+                <a href="pre_registro.html" class="btn btn-outline" style="text-decoration: none; display: block; margin-top: 10px; text-align: center;">
+                    VOLVER
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        document.getElementById('formRegistroTienda').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loader = document.getElementById('loader');
+            loader.style.display = 'flex';
+
+            const email = document.getElementById('correo_tienda').value.toLowerCase().trim();
+            const nombreNegocio = document.getElementById('nombre_negocio').value;
+            const encargado = document.getElementById('encargado').value;
+            const ubicacion = document.getElementById('ubicacion').value;
+            const password = document.getElementById('pass_tienda').value;
+
+            try {
+               
+                const docRef = doc(db, "usuarios", email);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    alert("Este correo ya está registrado.");
+                    loader.style.display = 'none';
+                    return;
+                }
+
+                await setDoc(docRef, {
+                    nombre: nombreNegocio, 
+                    encargado: encargado,
+                    correo: email,
+                    password: password,
+                    rol: "tienda",
+                    ubicacion: ubicacion,
+                    saldo: 0, 
+                    estatus: "pendiente",
+                    fechaRegistro: new Date().toISOString()
+                });
+
+                alert("¡Solicitud enviada! Su cuenta está en revisión. Por ahora puede iniciar sesión para conocer el panel.");
+                window.location.href = "index.html";
+
+            } catch (error) {
+                console.error("Error:", error);
+                alert("No se pudo completar el registro.");
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

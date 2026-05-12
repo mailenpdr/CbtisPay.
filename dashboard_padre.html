@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Tutor - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .parent-card {
+            background: linear-gradient(135deg, #1e272e 0%, #000000 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .child-info-card {
+            background: white;
+            padding: 20px;
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            border: 1px solid #eee;
+        }
+        .avatar-circle {
+            width: 60px;
+            height: 60px;
+            background: #f0f0f0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .action-btn {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 20px 10px;
+            border-radius: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .action-btn:active { transform: scale(0.95); }
+        .action-btn i { font-size: 1.5rem; display: block; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+        <p style="color: white; margin-top: 10px;">Sincronizando familia...</p>
+    </div>
+
+    <header>
+        <div class="logo">⚙️ CBTIS PAY</div>
+        <div id="user-display" style="font-size: 0.8rem; opacity: 0.8;">Tutor</div>
+    </header>
+
+    <main class="container">
+        <div class="parent-card">
+            <h2 style="margin: 0;">Hola, <span id="nombre-tutor">...</span></h2>
+            <p style="opacity: 0.7; font-size: 0.8rem;">Control parental de monedero electrónico</p>
+        </div>
+
+        <h3 style="color: var(--guinda); margin-bottom: 15px; font-size: 1.1rem;">Alumno a Cargo</h3>
+        
+        <div class="child-info-card">
+            <div class="avatar-circle">🎓</div>
+            <div style="flex: 1;">
+                <h4 id="child-name" style="margin: 0; font-size: 1rem;">Cargando...</h4>
+                <p id="child-id" style="margin: 0; font-size: 0.7rem; color: #777;">ID: --</p>
+            </div>
+            <div style="text-align: right;">
+                <p style="margin: 0; font-size: 0.6rem; color: #999; font-weight: 700;">SALDO HIJO</p>
+                <h2 id="saldo-hijo" style="margin: 0; color: #27ae60; font-size: 1.4rem;">$0.00</h2>
+            </div>
+        </div>
+
+        <div class="btn-grid">
+            <div class="action-btn" onclick="location.href='recargaspadre.html'" style="border-bottom: 4px solid #27ae60;">
+                <span>💰</span>
+                <strong style="display: block; margin-top: 5px;">Enviar Dinero</strong>
+            </div>
+            <div class="action-btn" onclick="location.href='historial_padre.html'" style="border-bottom: 4px solid var(--guinda);">
+                <span>📊</span>
+                <strong style="display: block; margin-top: 5px;">Ver Gastos</strong>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 25px; background: #fff8f8; border: none;">
+            <p style="font-size: 0.75rem; color: #800000;">
+                <strong>💡 Tip:</strong> Puedes limitar los gastos diarios de tu hijo desde la sección de perfil (próximamente).
+            </p>
+        </div>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_padre.html" class="active"><span>🏠</span>Inicio</a>
+        <a href="recargaspadre.html"><span>💳</span>Cargar</a>
+        <a href="historial_padre.html"><span>🕒</span>Historial</a>
+        <a href="perfil_padre.html"><span>👤</span>Perfil</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        async function inicializarPadre() {
+            const tutorEmail = localStorage.getItem('usuarioActivo');
+            if (!tutorEmail) { window.location.href = 'index.html'; return; }
+
+            try {
+                // 1. Obtener datos del Tutor
+                const tutorSnap = await getDoc(doc(db, "usuarios", tutorEmail));
+                
+                if (tutorSnap.exists()) {
+                    const datosTutor = tutorSnap.data();
+                    document.getElementById('nombre-tutor').innerText = datosTutor.nombre.split(' ')[0];
+                    document.getElementById('user-display').innerText = datosTutor.nombre;
+
+                    
+                    const hijoID = datosTutor.alumnoVinculado; // Es el correo o matrícula del alumno
+                    
+                    if (hijoID) {
+                        onSnapshot(doc(db, "usuarios", hijoID), (hijoSnap) => {
+                            if (hijoSnap.exists()) {
+                                const datosHijo = hijoSnap.data();
+                                document.getElementById('child-name').innerText = datosHijo.nombre;
+                                document.getElementById('child-id').innerText = "Correo: " + hijoID;
+                                document.getElementById('saldo-hijo').innerText = "$" + (datosHijo.saldo || 0).toFixed(2);
+                            } else {
+                                document.getElementById('child-name').innerText = "Alumno no encontrado";
+                            }
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error("Error:", error);
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        window.onload = inicializarPadre;
+    </script>
+</body>
+</html>

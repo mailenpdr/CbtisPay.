@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBTIS PAY - Panel Alumno</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+        <p style="color: white; margin-top: 15px; font-weight: 300; letter-spacing: 2px;">Sincronizando saldo...</p>
+    </div>
+
+    <header>
+        <div class="header-top">
+            <div class="logo">⚙️ CBTIS PAY</div>
+            <div id="user-name" style="font-size: 0.85rem; font-weight: 600; background: var(--guinda-deep); padding: 6px 16px; border-radius: 20px; box-shadow: var(--inner-light);">
+                <i class="fas fa-user-circle"></i> Cargando...
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        
+        <section class="balance-card">
+            <h3>Saldo en cuenta</h3>
+            <h1 id="saldo-display" class="balance-amount">$0.00</h1>
+            <button class="btn" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; width: auto; padding: 8px 25px; margin: 0 auto; font-size: 0.8rem;" onclick="location.href='historial_alumno.html'">
+                <i class="fas fa-arrow-right"></i> Ver movimientos
+            </button>
+        </section>
+
+        <section class="card">
+            <div class="form-group">
+                <label><i class="fas fa-map-marker-alt"></i> ¿Dónde vas a comprar?</label>
+                <select id="tiendas">
+                    <option value="" disabled selected>Selecciona una cafetería...</option>
+                    <option value="talleres">Cafetería Talleres</option>
+                    <option value="canchas">Cafetería Canchas</option>
+                    <option value="contenedor">Tienda Contenedor</option>
+                    <option value="papeleria">Papelería</option>
+                </select>
+            </div>
+        </section>
+
+        <section id="seccion-catalogo" style="display: none;">
+            <div class="card-title"><i class="fas fa-utensils"></i> Menú Disponible</div>
+            <div id="lista-productos">
+                </div>
+        </section>
+
+        <section id="card-carrito" class="card" style="display: none; border-top: 5px solid var(--guinda);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="margin: 0;"><i class="fas fa-shopping-cart"></i> Tu Pedido</h3>
+                <span id="btnVaciar" style="color: var(--error); font-size: 0.8rem; cursor: pointer; font-weight: 700;">Limpiar</span>
+            </div>
+            
+            <div id="items-carrito">
+                </div>
+
+            <div style="display: flex; justify-content: space-between; font-weight: 800; border-top: 2px solid var(--gris-borde); padding-top: 15px; margin-top: 15px; font-size: 1.2rem;">
+                <span>Total:</span>
+                <span id="total-precio" class="text-guinda">$0.00</span>
+            </div>
+
+            <button class="btn btn-primary mt-30" onclick="generarPagoQR()">
+                <i class="fas fa-qrcode"></i> GENERAR CÓDIGO DE PAGO
+            </button>
+        </section>
+
+    </main>
+
+    <div id="modal-qr" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 3000; justify-content: center; align-items: center; padding: 25px;">
+        <div class="card" style="max-width: 400px; width: 100%; text-align: center;">
+            <h2 class="text-guinda">Escanea para Pagar</h2>
+            <p style="color: var(--texto-suave); font-size: 0.85rem; margin-bottom: 25px;">Muestra este código en la caja de la cafetería.</p>
+            
+            <div class="qr-container">
+                <img id="img-qr" src="" alt="QR de Pago" style="width: 220px; height: 220px;">
+            </div>
+
+            <div class="mt-30" style="padding: 15px; background: var(--fondo); border-radius: var(--borde-radio-md);">
+                <span id="total-qr" class="font-bold" style="font-size: 1.5rem; color: var(--guinda);">$0.00</span>
+            </div>
+
+            <button class="btn mt-30" style="background: #eee; color: #333;" onclick="cerrarModal()">
+                VOLVER AL MENÚ
+            </button>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <a href="dashboard_alumno.html" class="nav-item active">
+            <i class="fas fa-home"></i>
+            <span>Inicio</span>
+        </a>
+        <a href="recargasalumno.html" class="nav-item">
+            <i class="fas fa-wallet"></i>
+            <span>Cargar</span>
+        </a>
+        <a href="historial_alumno.html" class="nav-item">
+            <i class="fas fa-history"></i>
+            <span>Historial</span>
+        </a>
+        <a href="perfil_alumno.html" class="nav-item">
+            <i class="fas fa-user"></i>
+            <span>Perfil</span>
+        </a>
+    </nav>
+
+    <script type="module">
+        import { cargarDatosUsuario } from './script.js';
+
+        
+        const catalogos = {
+            talleres: [
+                { nombre: "Torta de Lomo", precio: 45, tipo: "preparado" },
+                { nombre: "Chilaquiles rojos", precio: 55, tipo: "preparado" },
+                { nombre: "Café Americano", precio: 15, tipo: "bebida" }
+            ],
+            canchas: [
+                { nombre: "Sincronizada", precio: 30, tipo: "preparado" },
+                { nombre: "Burrito Mixto", precio: 25, tipo: "preparado" },
+                { nombre: "Agua de Sabor", precio: 18, tipo: "bebida" }
+            ],
+            contenedor: [
+                { nombre: "Papas Sabritas", precio: 19, tipo: "snack" },
+                { nombre: "Galletas Oreo", precio: 15, tipo: "snack" },
+                { nombre: "Coca Cola 600ml", precio: 18, tipo: "bebida" }
+            ]
+        };
+
+        let carrito = [];
+        let totalVenta = 0;
+
+        window.onload = () => {
+            cargarDatosUsuario();
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 800);
+            }, 1200);
+        };
+
+        // Cambio de Tienda
+        document.getElementById('tiendas').addEventListener('change', (e) => {
+            const tienda = e.target.value;
+            const lista = document.getElementById('lista-productos');
+            document.getElementById('seccion-catalogo').style.display = 'block';
+            
+            lista.innerHTML = "";
+            catalogos[tienda].forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'producto-row';
+                div.innerHTML = `
+                    <div>
+                        <span style="font-weight: 700; display: block; font-size: 1rem;">${p.nombre}</span>
+                        <span class="text-guinda" style="font-weight: 800;">$${p.precio.toFixed(2)}</span>
+                        ${p.tipo === 'preparado' ? '<span class="badge-preparado">Cocina</span>' : ''}
+                    </div>
+                    <button class="btn-add" onclick="agregarAlCarrito('${p.nombre}', ${p.precio})">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                `;
+                lista.appendChild(div);
+            });
+        });
+
+        // Carrito
+        window.agregarAlCarrito = (nombre, precio) => {
+            carrito.push({ nombre, precio });
+            actualizarInterfazCarrito();
+            document.getElementById('card-carrito').style.display = 'block';
+        };
+
+        function actualizarInterfazCarrito() {
+            const contenedor = document.getElementById('items-carrito');
+            const totalLabel = document.getElementById('total-precio');
+            contenedor.innerHTML = "";
+            totalVenta = 0;
+
+            carrito.forEach((item, index) => {
+                contenedor.innerHTML += `
+                    <div class="item-carrito">
+                        <span>${item.nombre}</span>
+                        <span class="font-bold">$${item.precio.toFixed(2)}</span>
+                    </div>
+                `;
+                totalVenta += item.precio;
+            });
+            totalLabel.innerText = `$${totalVenta.toFixed(2)}`;
+        }
+
+        // Generar QR de Pago
+       window.generarPagoQR = async () => {
+    const user = localStorage.getItem('usuarioActivo');
+    const total = totalVenta; // La variable que ya tienes con el costo total
+    const detalle = carrito.map(i => i.nombre).join(', '); // Nombres de productos
+
+    if (total <= 0) return alert("El carrito está vacío");
+
+    
+    const resultado = await procesarCompra(user, total, detalle);
+
+    if (resultado.success) {
+       
+        const modal = document.getElementById('modal-qr');
+        const imgQr = document.getElementById('img-qr');
+        const dataQR = `PAGO_EXITOSO|${user}|${total}|${detalle}`;
+        
+        imgQr.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(dataQR)}`;
+        document.getElementById('total-qr').innerText = `Pagado: $${total.toFixed(2)}`;
+        modal.style.display = 'flex';
+        
+        
+        carrito = [];
+        actualizarInterfazCarrito();
+    } else {
+        alert("Error: " + resultado.msg);
+    }
+};
+        window.cerrarModal = () => {
+            document.getElementById('modal-qr').style.display = 'none';
+        };
+
+        document.getElementById('btnVaciar').onclick = () => {
+            carrito = [];
+            actualizarInterfazCarrito();
+            document.getElementById('card-carrito').style.display = 'none';
+        };
+    </script>
+</body>
+</html>

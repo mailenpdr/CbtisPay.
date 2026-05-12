@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recargar Hijo - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .monto-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .monto-btn {
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .monto-btn:active, .monto-btn.selected {
+            border-color: var(--guinda);
+            color: var(--guinda);
+            background: #fffafa;
+        }
+        .input-custom {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay">
+        <div class="tuerca">⚙️</div>
+        <p>Procesando pago seguro...</p>
+    </div>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_padre.html'">⬅️ Volver</div>
+        <div>Enviar Saldo</div>
+    </header>
+
+    <main class="container">
+        <div class="card text-center">
+            <p style="color: #666; margin-bottom: 10px;">¿Cuánto deseas recargar a tu hijo?</p>
+            
+            <input type="number" id="monto-final" class="input-custom" placeholder="$0.00">
+
+            <div class="monto-selector">
+                <button class="monto-btn" onclick="seleccionar(20)">$20</button>
+                <button class="monto-btn" onclick="seleccionar(50)">$50</button>
+                <button class="monto-btn" onclick="seleccionar(100)">$100</button>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" id="btn-confirmar">
+                CONFIRMAR Y PAGAR
+            </button>
+        </div>
+
+        <div style="margin-top: 20px; padding: 15px; background: #eef2f7; border-radius: 12px; font-size: 0.85rem; color: #555;">
+            ℹ️ Beneficiario: <strong id="nombre-hijo-pago">Cargando...</strong><br>
+            La recarga se aplicará de forma inmediata al monedero digital del alumno.
+        </div>
+    </main>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, getDoc, runTransaction, collection } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const tutorEmail = localStorage.getItem('usuarioActivo');
+        let hijoEmail = "";
+
+     
+        async function inicializar() {
+            if (!tutorEmail) { window.location.href = 'index.html'; return; }
+
+            const tutorSnap = await getDoc(doc(db, "usuarios", tutorEmail));
+            if (tutorSnap.exists()) {
+                hijoEmail = tutorSnap.data().alumnoVinculado;
+                document.getElementById('nombre-hijo-pago').innerText = hijoEmail;
+            } else {
+                alert("Error: No se encontró vinculación.");
+            }
+        }
+
+       
+        window.seleccionar = (valor) => {
+            document.getElementById('monto-final').value = valor;
+        };
+
+      
+        document.getElementById('btn-confirmar').addEventListener('click', async () => {
+            const monto = parseFloat(document.getElementById('monto-final').value);
+            
+            if(!monto || monto <= 0) {
+                alert("Ingresa un monto válido");
+                return;
+            }
+
+            if(!hijoEmail) {
+                alert("No hay un alumno vinculado a esta cuenta.");
+                return;
+            }
+
+            document.getElementById('loading-overlay').style.display = 'flex';
+
+            try {
+                const alumnoRef = doc(db, "usuarios", hijoEmail);
+
+                await runTransaction(db, async (transaction) => {
+                    const alumnoSnap = await transaction.get(alumnoRef);
+                    if (!alumnoSnap.exists()) throw "El alumno no existe en la base de datos.";
+
+                    const nuevoSaldo = (alumnoSnap.data().saldo || 0) + monto;
+                    
+                    // Actualizar saldo del alumno
+                    transaction.update(alumnoRef, { saldo: nuevoSaldo });
+
+                    const historialRef = doc(collection(db, "transacciones"));
+                    transaction.set(historialRef, {
+                        emisor: tutorEmail,
+                        receptor: hijoEmail,
+                        monto: monto,
+                        tipo: 'recarga',
+                        detalles: 'Recarga de Tutor',
+                        fecha: new Date().toISOString()
+                    });
+                });
+
+                alert("¡Recarga exitosa! Se han enviado $" + monto + " a " + hijoEmail);
+                window.location.href = 'dashboard_padre.html';
+
+            } catch (error) {
+                console.error(error);
+                alert("Error al procesar: " + error);
+            } finally {
+                document.getElementById('loading-overlay').style.display = 'none';
+            }
+        });
+
+        window.onload = inicializar;
+    </script>
+</body>
+</html>

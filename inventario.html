@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .form-add {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 5px;
+            margin-left: 5px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            outline: none;
+            font-family: inherit;
+        }
+        .product-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--guinda);
+        }
+        .product-info h4 { margin: 0; font-size: 1rem; }
+        .product-info span { color: var(--guinda); font-weight: 600; }
+        .btn-delete {
+            background: #ffecec;
+            color: #ff4d4d;
+            border: none;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_tienda.html'">⬅️ Volver</div>
+        <div>Gestión de Productos</div>
+    </header>
+
+    <main class="container">
+        <div class="form-add">
+            <h3 style="margin-top: 0; margin-bottom: 15px; font-size: 1.1rem;">Nuevo Producto</h3>
+            <div class="input-group">
+                <label>Nombre del producto</label>
+                <input type="text" id="nombre-prod" placeholder="Ej. Torta de Lomo">
+            </div>
+            <div class="input-group">
+                <label>Precio ($)</label>
+                <input type="number" id="precio-prod" placeholder="0.00">
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" id="btn-agregar">
+                ➕ AGREGAR AL MENÚ
+            </button>
+        </div>
+
+        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0; font-size: 1rem;">Mi Inventario</h3>
+            <span id="contador-prod" class="badge" style="background: var(--guinda); color: white; padding: 2px 10px; border-radius: 10px; font-size: 0.8rem;">0</span>
+        </div>
+
+        <div id="contenedor-productos">
+            <div class="empty-state">
+                <p style="font-size: 3rem; margin-bottom: 10px;">🍎</p>
+                <p>Cargando inventario...</p>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const contenedor = document.getElementById('contenedor-productos');
+        const contador = document.getElementById('contador-prod');
+        const btnAgregar = document.getElementById('btn-agregar');
+        const colRef = collection(db, "inventario");
+
+        btnAgregar.addEventListener('click', async () => {
+            const nombre = document.getElementById('nombre-prod').value;
+            const precio = document.getElementById('precio-prod').value;
+
+            if (nombre === "" || precio === "") {
+                alert("Por favor, llena ambos campos.");
+                return;
+            }
+
+            try {
+                await addDoc(colRef, {
+                    nombre: nombre,
+                    precio: parseFloat(precio).toFixed(2),
+                    timestamp: Date.now()
+                });
+                document.getElementById('nombre-prod').value = "";
+                document.getElementById('precio-prod').value = "";
+            } catch (e) {
+                console.error("Error al agregar: ", e);
+            }
+        });
+
+        const q = query(colRef, orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            let productos = [];
+            snapshot.forEach((doc) => {
+                productos.push({ ...doc.data(), id: doc.id });
+            });
+            actualizarInterfaz(productos);
+        });
+
+        function actualizarInterfaz(productos) {
+            if (productos.length === 0) {
+                contenedor.innerHTML = `
+                    <div class="empty-state">
+                        <p style="font-size: 3rem; margin-bottom: 10px;">🍎</p>
+                        <p>No hay productos en tu inventario.<br>Comienza agregando uno arriba.</p>
+                    </div>`;
+                contador.innerText = "0";
+                return;
+            }
+
+            contador.innerText = productos.length;
+            contenedor.innerHTML = "";
+
+            productos.forEach(prod => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div class="product-info">
+                        <h4>${prod.nombre}</h4>
+                        <span>$${prod.precio}</span>
+                    </div>
+                    <button class="btn-delete" data-id="${prod.id}">🗑️</button>
+                `;
+                
+                card.querySelector('.btn-delete').addEventListener('click', async (e) => {
+                    const id = e.target.getAttribute('data-id');
+                    try {
+                        await deleteDoc(doc(db, "inventario", id));
+                    } catch (e) {
+                        console.error("Error al eliminar: ", e);
+                    }
+                });
+
+                contenedor.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>

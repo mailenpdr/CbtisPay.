@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="logo" onclick="location.href='dashboard_alumno.html'" style="cursor:pointer">⬅️ Volver</div>
+        <div>Mi Cuenta</div>
+    </header>
+
+    <main class="container">
+        <div class="card text-center">
+            <div style="width: 80px; height: 80px; background: #ddd; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 2rem;">👤</div>
+            <h2 id="nombre-usuario">Cargando...</h2>
+            <p id="matricula-usuario" style="color: #666; font-size: 0.9rem;">Matrícula: ----</p>
+        </div>
+
+        <div class="card">
+            <h3>Información Escolar</h3>
+            <div style="margin-top: 15px;">
+                <p><strong>Especialidad:</strong> <span id="especialidad">----</span></p>
+                <p><strong>Semestre:</strong> <span id="semestre">----</span></p>
+                <p><strong>Correo:</strong> <span id="correo">----</span></p>
+            </div>
+            <button class="btn btn-outline" style="margin-top: 20px; color: #721c24;" onclick="cerrarSesion()">Cerrar Sesión</button>
+        </div>
+    </main>
+
+    <script>
+       
+        function cerrarSesion() {
+            if(confirm("¿Deseas salir del sistema?")) {
+                location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>

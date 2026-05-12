@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .profile-header {
+            text-align: center;
+            padding: 30px 20px;
+            background: white;
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        .avatar-circle {
+            width: 100px;
+            height: 100px;
+            background: var(--guinda);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            margin: 0 auto 15px;
+            border: 4px solid #f8f9fa;
+        }
+        .saldo-display {
+            background: #fffafa;
+            border: 1px solid #ffecec;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .label { color: #888; font-size: 0.85rem; }
+        .value { font-weight: 600; color: #333; }
+        
+        .btn-logout {
+            width: 100%;
+            margin-top: 30px;
+            background: #fff;
+            color: #ff4d4d;
+            border: 1px solid #ff4d4d;
+            padding: 15px;
+            border-radius: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-logout:active { transform: scale(0.98); background: #fff5f5; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_alumno.html'">⬅️ Volver</div>
+        <div>Configuración</div>
+    </header>
+
+    <main class="container" style="padding-top: 0;">
+        <div class="profile-header">
+            <div class="avatar-circle" id="avatar-letra">👤</div>
+            <h2 style="margin: 0;" id="perfil-nombre">Estudiante</h2>
+            <p style="color: #666; font-size: 0.9rem;">CBTIS Nivel Medio Superior</p>
+        </div>
+
+        <div class="saldo-display">
+            <small style="color: #888; text-transform: uppercase; letter-spacing: 1px;">Saldo en Monedero</small>
+            <h2 id="perfil-saldo" style="color: var(--guinda); margin: 5px 0 0; font-size: 2rem;">$0.00</h2>
+        </div>
+
+        <div class="card">
+            <div class="info-row">
+                <span class="label">Correo / ID</span>
+                <span class="value" id="display-id-perfil">---</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Estatus</span>
+                <span class="value" style="color: #2ecc71;">Activo</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Plantel</span>
+                <span class="value">CBTIS No. 118</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Tipo de Cuenta</span>
+                <span class="value">Alumno</span>
+            </div>
+        </div>
+
+        <button class="btn-logout" onclick="cerrarSesion()">
+            CERRAR SESIÓN
+        </button>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_alumno.html">🏠 Inicio</a>
+        <a href="historial_alumno.html">📊 Historial</a>
+        <a href="perfil_alumno.html" class="active">👤 Perfil</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const userEmail = localStorage.getItem('usuarioActivo');
+
+        window.onload = () => {
+            if (!userEmail) { window.location.href = 'index.html'; return; }
+
+            document.getElementById('display-id-perfil').innerText = userEmail;
+
+        
+            onSnapshot(doc(db, "usuarios", userEmail), (docSnap) => {
+                if (docSnap.exists()) {
+                    const datos = docSnap.data();
+                    
+                    
+                    document.getElementById('perfil-nombre').innerText = datos.nombre;
+                    document.getElementById('avatar-letra').innerText = datos.nombre.charAt(0).toUpperCase();
+                    
+               
+                    const saldo = datos.saldo || 0;
+                    document.getElementById('perfil-saldo').innerText = "$" + saldo.toFixed(2);
+                }
+            });
+        };
+
+      
+        window.cerrarSesion = () => {
+            if(confirm("¿Estás seguro de que quieres cerrar sesión?")) {
+                localStorage.removeItem('usuarioActivo');
+                window.location.href = 'index.html';
+            }
+        };
+    </script>
+</body>
+</html>

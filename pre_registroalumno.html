@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro Alumno - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header>
+        <div class="logo" onclick="window.location.href='index.html'" style="cursor:pointer">
+            ⚙️$ CBTIS PAY
+        </div>
+        <div style="font-size: 0.8rem;">REGISTRO DE ALUMNO</div>
+    </header>
+
+    <div class="container" style="max-width: 500px;">
+        <div class="card">
+            <h2 style="color: var(--guinda); text-align: center; margin-bottom: 20px;">Datos del Estudiante</h2>
+            
+            <form id="formRegistroAlumno">
+                
+                <label for="nombre">Nombre Completo</label>
+                <input type="text" id="nombre" name="nombre_completo" placeholder="Ej. Juan Pérez López" required>
+
+                <label for="n_control">Número de Control</label>
+                <input type="text" id="n_control" name="n_control" placeholder="14 dígitos" required>
+
+                <label for="especialidad">Especialidad</label>
+                <select id="especialidad" name="especialidad" required>
+                    <option value="" disabled selected>Selecciona tu carrera</option>
+                    <option value="programacion">Programación</option>
+                    <option value="puericultura">Puericultura</option>
+                    <option value="mecanica">Mecánica Industrial</option>
+                    <option value="electronica">Electrónica</option>
+                    <option value="ia">Inteligencia Artificial</option>
+                    <option value="mecatronica">Mecatrónica</option>
+                    <option value="logistica">Logística</option>
+                    <option value="plasticos">Transformación de plásticos</option>
+                </select>
+
+                <label>Grado y Grupo</label>
+                <div style="display: flex; gap: 10px;">
+                    <select name="grado" style="flex: 1;" required>
+                        <option value="2">2do</option>
+                        <option value="4">4to</option>
+                        <option value="6">6to</option>
+                    </select>
+                    <input type="text" name="grupo" placeholder="Grupo (Ej. A)" style="flex: 1;" required maxlength="1">
+                </div>
+
+                <label for="correo">Correo Institucional</label>
+                <input type="email" id="correo" name="correo" placeholder="alumno@cbtis118.edu.mx" required>
+
+                <label for="password">Contraseña para CBTIS PAY</label>
+                <input type="password" id="password" name="password" placeholder="••••••••" required>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 20px; border: none; cursor: pointer;">
+                    FINALIZAR REGISTRO
+                </button>
+                
+                <a href="pre_registro.html" class="btn btn-outline" style="text-decoration: none; display: block; margin-top: 10px; text-align: center;">
+                    VOLVER
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+   <script type="module" src="script.js"></script>
+    
+    <script type="module">
+        import { registrarAlumnoReal } from './script.js';
+        
+        const form = document.getElementById('formRegistroAlumno');
+        if(form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); 
+                registrarAlumnoReal(); 
+            });
+        }
+    </script>
+</body>
+</html>

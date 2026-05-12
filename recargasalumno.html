@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recargar - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        
+        .deposit-card {
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+            margin-top: 20px;
+        }
+        .qr-box {
+            background: #f8f9fc;
+            padding: 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 20px 0;
+            border: 2px solid #f1f2f6;
+        }
+        .id-badge {
+            background: linear-gradient(135deg, #800020, #b3002d);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1rem;
+        }
+        .method-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_alumno.html'">⬅️</div>
+        <div style="font-weight: 600;">Recargar Saldo</div>
+        <div style="width: 24px;"></div>
+    </header>
+
+    <main class="container">
+        <div class="welcome">
+            <h1 style="color: var(--guinda);">Métodos de Pago</h1>
+            <p>Selecciona cómo deseas abonar saldo.</p>
+        </div>
+
+        <div class="method-item" onclick="solicitarTutor()">
+            <div style="font-size: 1.8rem;">📱</div>
+            <div>
+                <strong style="display: block;">Solicitar a mi Tutor</strong>
+                <small style="color: #666;">Envía una notificación de apoyo a tu tutor.</small>
+            </div>
+        </div>
+
+        <div class="deposit-card">
+            <h3 style="margin-bottom: 10px;">Depósito en Efectivo</h3>
+            <p style="font-size: 0.8rem; color: #666;">Presenta este código en la Cafetería o Control Escolar.</p>
+            
+            <div class="qr-box">
+                <img id="qr-deposito" src="" alt="Cargando QR..." style="width: 180px; height: 180px; display: none;">
+                <div id="qr-loader" style="width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; background: #eee; border-radius: 10px;">
+                    ⌛
+                </div>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <span style="font-size: 0.7rem; color: #999; display: block; margin-bottom: 5px;">ID DE ALUMNO</span>
+                <span class="id-badge" id="id-alumno-display">---</span>
+            </div>
+        </div>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_alumno.html"><span>🏠</span>Inicio</a>
+        <a href="recargas.html" class="active"><span>💳</span>Cargar</a>
+        <a href="historial_alumno.html"><span>🕒</span>Historial</a>
+        <a href="perfil_alumno.html"><span>👤</span>Perfil</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const userEmail = localStorage.getItem('usuarioActivo');
+
+        window.onload = async () => {
+            if (!userEmail) { window.location.href = 'index.html'; return; }
+
+            
+            document.getElementById('id-alumno-display').innerText = userEmail;
+
+            
+            const qrImg = document.getElementById('qr-deposito');
+            const qrLoader = document.getElementById('qr-loader');
+            
+            const dataQR = userEmail; 
+            
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(dataQR)}`;
+            
+            qrImg.onload = () => {
+                qrImg.style.display = 'block';
+                qrLoader.style.display = 'none';
+            };
+        };
+
+       
+        window.solicitarTutor = async () => {
+            alert("✅ Se ha enviado una notificación de solicitud a tu tutor vinculado.");
+            
+        };
+    </script>
+</body>
+</html>

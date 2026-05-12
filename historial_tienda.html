@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Ventas - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        .resumen-ventas {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .card-mini {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .vacio-msg {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .venta-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .venta-info { font-size: 0.85rem; }
+        .venta-monto { font-weight: 700; color: #2ecc71; }
+        .venta-fecha { font-size: 0.7rem; color: #999; display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_tienda.html'">⬅️ Volver</div>
+        <div>Corte de Caja</div>
+    </header>
+
+    <main class="container">
+        <div class="welcome" style="margin-bottom: 20px;">
+            <h1 style="font-size: 1.5rem;">Reporte de Ventas</h1>
+            <p style="font-size: 0.9rem; color: #666;">Sesión de: <span id="display-id-tienda">Cargando...</span></p>
+        </div>
+
+        <div class="resumen-ventas">
+            <div class="card-mini" style="border-bottom: 4px solid #2ecc71;">
+                <small style="color: #666;">Total Hoy</small>
+                <h2 id="total-hoy" style="color: #2ecc71; margin: 5px 0;">$0.00</h2>
+            </div>
+            <div class="card-mini" style="border-bottom: 4px solid var(--guinda);">
+                <small style="color: #666;">Ventas</small>
+                <h2 id="num-ventas" style="color: var(--guinda); margin: 5px 0;">0</h2>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 15px; font-size: 1rem;">Últimas transacciones</h3>
+            <div id="lista-ventas">
+                <div class="vacio-msg">
+                    <p>Buscando ventas en la nube...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_tienda.html">🏠 Inicio</a>
+        <a href="historial_tienda.html" class="active">📊 Ventas</a>
+        <a href="perfil_tienda.html">👤 Perfil</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { collection, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const tiendaEmail = localStorage.getItem('usuarioActivo');
+        const listaVentas = document.getElementById('lista-ventas');
+
+        if (!tiendaEmail) { window.location.href = 'index.html'; }
+        document.getElementById('display-id-tienda').innerText = tiendaEmail;
+
+      
+        function inicializarCorte() {
+            const hoy = new Date();
+            hoy.setHours(0,0,0,0);
+            const hoyISO = hoy.toISOString();
+
+            
+            const q = query(
+                collection(db, "transacciones"),
+                where("receptor", "==", tiendaEmail),
+                orderBy("fecha", "desc")
+            );
+
+            onSnapshot(q, (snapshot) => {
+                let html = '';
+                let sumaHoy = 0;
+                let contadorHoy = 0;
+                const hoyFecha = new Date().toLocaleDateString();
+
+                if (snapshot.empty) {
+                    html = `
+                        <div class="vacio-msg">
+                            <p style="font-size: 3.5rem;">🏪</p>
+                            <p style="font-weight: 600;">No hay ventas registradas</p>
+                        </div>`;
+                } else {
+                    snapshot.forEach((doc) => {
+                        const venta = doc.data();
+                        const fechaObj = new Date(venta.fecha);
+                        
+                       
+                        if (fechaObj.toLocaleDateString() === hoyFecha) {
+                            sumaHoy += venta.monto;
+                            contadorHoy++;
+                        }
+
+                        html += `
+                            <div class="venta-item">
+                                <div class="venta-info">
+                                    <strong>${venta.detalles || 'Venta General'}</strong>
+                                    <span class="venta-fecha">${fechaObj.toLocaleString()}</span>
+                                    <small style="color: #666;">De: ${venta.emisor || 'Cliente'}</small>
+                                </div>
+                                <div class="venta-monto">
+                                    +$${venta.monto.toFixed(2)}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                listaVentas.innerHTML = html;
+                document.getElementById('total-hoy').innerText = `$${sumaHoy.toFixed(2)}`;
+                document.getElementById('num-ventas').innerText = contadorHoy;
+                document.getElementById('loader').style.display = 'none';
+            });
+        }
+
+        window.onload = inicializarCorte;
+    </script>
+</body>
+</html>

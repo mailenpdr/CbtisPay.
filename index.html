@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBTIS PAY - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --guinda: #800000; --guinda-bright: #b30000; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            background: linear-gradient(-45deg, #800000, #4a0000, #2d3436, #000000); 
+            background-size: 400% 400%; 
+            animation: gradientBG 15s ease infinite; 
+            overflow: hidden; 
+        }
+
+        @keyframes gradientBG { 
+            0% { background-position: 0% 50%; } 
+            50% { background-position: 100% 50%; } 
+            100% { background-position: 0% 50%; } 
+        }
+        
+        .glass-container { 
+            width: 100%; 
+            max-width: 420px; 
+            padding: 40px; 
+            background: rgba(255, 255, 255, 0.1); 
+            backdrop-filter: blur(20px); 
+            border-radius: 30px; 
+            border: 1px solid rgba(255, 255, 255, 0.2); 
+            text-align: center; 
+            color: white; 
+        }
+
+        .logo-box { 
+            width: 80px; 
+            height: 80px; 
+            background: rgba(255, 255, 255, 0.2); 
+            border-radius: 20px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin: 0 auto 20px; 
+            font-size: 40px; 
+        }
+        
+        input, select { 
+            width: 100%; 
+            padding: 15px; 
+            background: rgba(255, 255, 255, 0.1); 
+            border: 1px solid rgba(255, 255, 255, 0.2); 
+            border-radius: 15px; 
+            color: white; 
+            margin-top: 10px; 
+            outline: none; 
+        }
+
+        option { background: #333; color: white; }
+
+        .btn-login { 
+            width: 100%; 
+            padding: 18px; 
+            margin-top: 20px; 
+            background: white; 
+            color: var(--guinda); 
+            border: none; 
+            border-radius: 15px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: 0.3s; 
+        }
+
+        .btn-login:hover { transform: scale(1.02); background: #f0f0f0; }
+
+        .register-footer { margin-top: 25px; font-size: 0.9rem; color: rgba(255,255,255,0.7); }
+        .register-link { color: white; font-weight: 600; text-decoration: none; border-bottom: 1px solid white; transition: 0.3s; }
+        .register-link:hover { color: #ffcccc; border-bottom-color: #ffcccc; }
+    </style>
+</head>
+<body>
+
+    <div class="glass-container">
+        <div class="logo-box">⚙️</div>
+        <h1>CBTIS PAY</h1>
+        <p style="margin-bottom: 20px; opacity: 0.8;">Inicia sesión con Firebase</p>
+
+        <form id="loginForm">
+            <input type="text" id="usuario" placeholder="Correo o Número de Control" required>
+            <input type="password" id="pass" placeholder="Contraseña" required>
+            
+            <select id="rol" required>
+                <option value="" disabled selected>Selecciona tu rol</option>
+                <option value="alumno">Estudiante</option>
+                <option value="padre">Padre / Tutor</option>
+                <option value="tienda">Establecimiento</option>
+            </select>
+            
+            <button type="submit" id="btnAcceder" class="btn-login">ACCEDER AHORA</button>
+        </form>
+
+        <div class="register-footer">
+            ¿Aún no tienes cuenta?<br>
+            <a href="pre_registro.html" class="register-link">Regístrate como Alumno, Padre o Tienda</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { login } from './script.js';
+        
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault(); 
+            login(); 
+        });
+    </script>
+</body>
+</html>

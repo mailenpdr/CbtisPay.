@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial del Alumno - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+       
+        .movimiento-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .badge {
+            font-size: 0.6rem;
+            padding: 3px 8px;
+            border-radius: 5px;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: block;
+            width: fit-content;
+            margin-bottom: 3px;
+        }
+        .badge-pago { background: #fff3e0; color: #e65100; }
+        .badge-recarga { background: #e8f5e9; color: #2e7d32; }
+        .monto-negativo { color: #e74c3c; font-weight: 700; }
+        .monto-positivo { color: #2ecc71; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="tuerca">⚙️</div>
+    </div>
+
+    <header>
+        <div class="logo" style="cursor: pointer;" onclick="location.href='dashboard_padre.html'">⬅️ Volver</div>
+        <div style="font-size: 0.8rem;">CONTROL DE TUTOR</div>
+    </header>
+
+    <main class="container">
+        <div class="welcome" style="margin-bottom: 20px;">
+            <h1 style="font-size: 1.5rem;">Movimientos del Alumno</h1>
+            <p style="font-size: 0.9rem; color: #666;" id="hijo-tag">Cargando cuenta...</p>
+        </div>
+
+        <div class="card" style="display: flex; justify-content: space-around; padding: 15px; margin-bottom: 20px; background: #fff4f4; border: none;">
+            <div style="text-align: center;">
+                <small style="display: block; color: #666;">Gastado hoy</small>
+                <strong id="gastado-hoy" style="color: var(--guinda); font-size: 1.2rem;">$0.00</strong>
+            </div>
+            <div style="border-left: 1px solid #ddd;"></div>
+            <div style="text-align: center;">
+                <small style="display: block; color: #666;">Última recarga</small>
+                <strong id="ultima-recarga" style="color: #2ecc71; font-size: 1.2rem;">$0.00</strong>
+            </div>
+        </div>
+
+        <div id="lista-historial">
+            <div style="text-align: center; padding: 50px 20px; color: #999;">
+                <p>Buscando transacciones...</p>
+            </div>
+        </div>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_padre.html">🏠 Inicio</a>
+        <a href="historial_padre.html" class="active">📊 Historial</a>
+        <a href="perfil_padre.html">👤 Mi Perfil</a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { collection, query, where, orderBy, onSnapshot, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const tutorEmail = localStorage.getItem('usuarioActivo');
+        const listaContenedor = document.getElementById('lista-historial');
+
+        async function cargarHistorial() {
+            if (!tutorEmail) { window.location.href = 'index.html'; return; }
+
+            const tutorSnap = await getDoc(doc(db, "usuarios", tutorEmail));
+            if (!tutorSnap.exists()) return;
+
+            const hijoEmail = tutorSnap.data().alumnoVinculado;
+            document.getElementById('hijo-tag').innerText = `Monitoreando a: ${hijoEmail}`;
+
+            
+            const q = query(
+                collection(db, "transacciones"),
+                where("receptor", "==", hijoEmail),
+                orderBy("fecha", "desc")
+            );
+
+            onSnapshot(q, (snapshot) => {
+                let html = '';
+                let totalGastadoHoy = 0;
+                let valorUltimaRecarga = 0;
+                const hoy = new Date().toLocaleDateString();
+
+                if (snapshot.empty) {
+                    html = `<div style="text-align: center; padding: 50px 20px; color: #999;"><p>No hay transacciones aún.</p></div>`;
+                }
+
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const esRecarga = data.tipo === 'recarga';
+                    const fechaObj = new Date(data.fecha);
+                    
+                  
+                    if (!esRecarga && fechaObj.toLocaleDateString() === hoy) {
+                        totalGastadoHoy += data.monto;
+                    }
+                    if (esRecarga && valorUltimaRecarga === 0) {
+                        valorUltimaRecarga = data.monto;
+                    }
+
+              
+                    html += `
+                        <div class="movimiento-item">
+                            <div>
+                                <span class="badge ${esRecarga ? 'badge-recarga' : 'badge-pago'}">
+                                    ${esRecarga ? 'Recarga' : 'Compra'}
+                                </span>
+                                <strong style="font-size: 0.85rem;">${data.detalles || 'Consumo escolar'}</strong>
+                                <small style="display:block; color: #999; font-size: 0.7rem;">${fechaObj.toLocaleString()}</small>
+                            </div>
+                            <div class="${esRecarga ? 'monto-positivo' : 'monto-negativo'}">
+                                ${esRecarga ? '+' : '-'}$${data.monto.toFixed(2)}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                listaContenedor.innerHTML = html;
+                document.getElementById('gastado-hoy').innerText = `$${totalGastadoHoy.toFixed(2)}`;
+                document.getElementById('ultima-recarga').innerText = `$${valorUltimaRecarga.toFixed(2)}`;
+                document.getElementById('loader').style.display = 'none';
+            });
+        }
+
+        window.onload = cargarHistorial;
+    </script>
+</body>
+</html>

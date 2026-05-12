@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Historial - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --guinda: #800000; --guinda-dark: #4a0000; }
+        
+        .filtro-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #eee;
+            padding: 5px;
+            border-radius: 15px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            color: #666;
+            transition: 0.3s;
+            font-size: 0.8rem;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--guinda);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .movimiento-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-radius: 18px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+            border: 1px solid #f9f9f9;
+        }
+
+        .icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+        }
+
+        .monto-ingreso { color: #27ae60; font-weight: 800; font-size: 1.1rem; }
+        .monto-gasto { color: #e74c3c; font-weight: 800; font-size: 1.1rem; }
+        
+      
+        .nav-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            z-index: 1000;
+        }
+
+        .nav-bar a {
+            text-decoration: none;
+            color: #bbb;
+            font-size: 0.65rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 600;
+            transition: 0.3s;
+            width: 60px;
+        }
+
+        .nav-bar a i { font-size: 1.4rem; margin-bottom: 4px; }
+        .nav-bar a.active { color: var(--guinda); }
+        .nav-bar a.active i { transform: translateY(-3px); color: var(--guinda); }
+
+        .vacio-msg { text-align: center; padding: 40px; color: #ccc; }
+    </style>
+</head>
+<body>
+
+    <header style="padding: 20px; display: flex; align-items: center; gap: 15px;">
+        <div onclick="location.href='dashboard_alumno.html'" style="background: white; width: 35px; height: 35px; border-radius: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer;">
+            <i class="fas fa-chevron-left" style="color: var(--guinda);"></i>
+        </div>
+        <div style="font-weight: 700; font-size: 1.2rem; color: #333;">Mis Movimientos</div>
+    </header>
+
+    <main class="container" style="padding: 0 20px 100px 20px;">
+        <div class="card" style="background: transparent; box-shadow: none; padding: 0;">
+            <div class="filtro-container">
+                <button class="tab-btn active" data-filter="todos">Todos</button>
+                <button class="tab-btn" data-filter="gasto">Gastos</button>
+                <button class="tab-btn" data-filter="ingreso">Abonos</button>
+            </div>
+
+            <div id="lista-historial">
+                <div class="vacio-msg">
+                    <i class="fas fa-sync fa-spin" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                    <p>Sincronizando historial...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="nav-bar">
+        <a href="dashboard_alumno.html">
+            <i class="fas fa-home"></i>
+            <span>Inicio</span>
+        </a>
+        <a href="recargasalumno.html">
+            <i class="fas fa-plus-circle"></i>
+            <span>Cargar</span>
+        </a>
+        <a href="historial_alumno.html" class="active">
+            <i class="fas fa-chart-line"></i>
+            <span>Historial</span>
+        </a>
+        <a href="perfil_alumno.html">
+            <i class="fas fa-user"></i>
+            <span>Perfil</span>
+        </a>
+    </nav>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { collection, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const userEmail = localStorage.getItem('usuarioActivo');
+        const listaContenedor = document.getElementById('lista-historial');
+        let rawData = [];
+
+        if (!userEmail) { window.location.href = 'index.html'; }
+
+        
+        const q = query(
+            collection(db, "historial"),
+            where("usuario", "==", userEmail),
+            orderBy("timestamp", "desc")
+        );
+
+        onSnapshot(q, (snapshot) => {
+            rawData = [];
+            snapshot.forEach(doc => {
+                rawData.push({ id: doc.id, ...doc.data() });
+            });
+            renderizar(rawData);
+        }, (error) => {
+            console.error("Error al leer historial:", error);
+            listaContenedor.innerHTML = `<p style="text-align:center; color:red;">Error al cargar datos. Verifica los índices de Firebase.</p>`;
+        });
+
+        function renderizar(datos) {
+            if (datos.length === 0) {
+                listaContenedor.innerHTML = `
+                    <div class="vacio-msg">
+                        <i class="fas fa-ghost" style="font-size: 3rem; opacity: 0.2;"></i>
+                        <p style="margin-top:10px; font-weight: 600;">Aún no tienes movimientos</p>
+                    </div>`;
+                return;
+            }
+
+            listaContenedor.innerHTML = datos.map(mov => {
+                const esGasto = mov.tipo === 'gasto';
+                const signo = esGasto ? '-' : '+';
+                const claseMonto = esGasto ? 'monto-gasto' : 'monto-ingreso';
+                const icono = esGasto ? 'fa-shopping-cart' : 'fa-wallet';
+                const iconBg = esGasto ? '#fff5f5' : '#f0fff4';
+                const iconColor = esGasto ? '#e74c3c' : '#27ae60';
+                
+                const fecha = mov.fecha ? new Date(mov.fecha).toLocaleString('es-MX', { 
+                    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' 
+                }) : 'Recién ahora';
+
+                return `
+                    <div class="movimiento-item">
+                        <div style="display: flex; align-items: center;">
+                            <div class="icon-box" style="background: ${iconBg}; color: ${iconColor};">
+                                <i class="fas ${icono}"></i>
+                            </div>
+                            <div>
+                                <strong style="font-size: 0.9rem; display: block; color: #333;">${mov.detalle || 'Transacción'}</strong>
+                                <span style="font-size: 0.7rem; color: #aaa;">${fecha}</span>
+                            </div>
+                        </div>
+                        <div class="${claseMonto}">
+                            ${signo}$${parseFloat(mov.monto).toFixed(2)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+      
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                
+                const filtro = e.target.getAttribute('data-filter');
+                if (filtro === 'todos') {
+                    renderizar(rawData);
+                } else {
+                    const filtrados = rawData.filter(m => m.tipo === filtro);
+                    renderizar(filtrados);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

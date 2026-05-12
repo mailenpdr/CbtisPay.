@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cobrar - CBTIS PAY</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        #reader {
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            border: none !important;
+        }
+        .scanner-container {
+            max-width: 400px;
+            margin: 20px auto;
+            position: relative;
+        }
+        .result-card {
+            display: none;
+            padding: 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: var(--sombra-soft);
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" onclick="location.href='dashboard_tienda.html'">⬅️</div>
+        <div>Escanear Alumno</div>
+        <div style="width: 24px;"></div>
+    </header>
+
+    <main class="container">
+        <div class="welcome">
+            <h2>Punto de Venta</h2>
+            <p>Escanea el código del alumno para realizar el cobro.</p>
+        </div>
+
+        <div class="scanner-container">
+            <div id="reader"></div>
+        </div>
+
+        <div id="result-card" class="result-card">
+            <h3 id="alumno-nombre">Cargando...</h3>
+            <p id="alumno-correo" style="color: #666; font-size: 0.9rem;"></p>
+            <div style="margin: 20px 0;">
+                <label>Monto a cobrar:</label>
+                <input type="number" id="monto-cobro" class="input-custom" placeholder="$0.00" style="text-align: center; font-size: 1.5rem;">
+            </div>
+            <button class="btn btn-primary" id="btn-confirmar-cobro" style="width: 100%;">
+                CONFIRMAR COBRO
+            </button>
+            <button class="btn" onclick="reiniciarEscanner()" style="margin-top: 10px; color: #888;">Cancelar</button>
+        </div>
+    </main>
+
+    <script type="module">
+        import { db } from './firebase-config.js';
+        import { doc, getDoc, runTransaction, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const tiendaEmail = localStorage.getItem('usuarioActivo');
+        let html5QrCode;
+        let alumnoDetectadoEmail = "";
+
+        // Iniciar Escáner
+        function iniciarEscanner() {
+            html5QrCode = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+            html5QrCode.start(
+                { facingMode: "environment" }, 
+                config, 
+                onScanSuccess
+            );
+        }
+
+        async function onScanSuccess(decodedText) {
+            
+            alumnoDetectadoEmail = decodedText.trim();
+            await detenerEscanner();
+            
+            // Buscar datos del alumno
+            const alumnoSnap = await getDoc(doc(db, "usuarios", alumnoDetectadoEmail));
+            
+            if (alumnoSnap.exists()) {
+                const datos = alumnoSnap.data();
+                document.getElementById('alumno-nombre').innerText = datos.nombre;
+                document.getElementById('alumno-correo').innerText = alumnoDetectadoEmail;
+                document.getElementById('result-card').style.display = 'block';
+            } else {
+                alert("Alumno no encontrado en la base de datos.");
+                reiniciarEscanner();
+            }
+        }
+
+        async function detenerEscanner() {
+            if (html5QrCode) {
+                await html5QrCode.stop();
+            }
+        }
+
+        window.reiniciarEscanner = () => {
+            document.getElementById('result-card').style.display = 'none';
+            document.getElementById('monto-cobro').value = "";
+            iniciarEscanner();
+        };
+
+        // TRANSACCIÓN
+        document.getElementById('btn-confirmar-cobro').addEventListener('click', async () => {
+            const monto = parseFloat(document.getElementById('monto-cobro').value);
+            
+            if (!monto || monto <= 0) {
+                alert("Ingresa un monto válido");
+                return;
+            }
+
+            try {
+                const alumnoRef = doc(db, "usuarios", alumnoDetectadoEmail);
+                const tiendaRef = doc(db, "usuarios", tiendaEmail);
+
+                await runTransaction(db, async (transaction) => {
+                    const alumnoDoc = await transaction.get(alumnoRef);
+                    const tiendaDoc = await transaction.get(tiendaRef);
+
+                    if (alumnoDoc.data().saldo < monto) {
+                        throw "Saldo insuficiente del alumno.";
+                    }
+
+                    // 1. Restar al alumno
+                    transaction.update(alumnoRef, { 
+                        saldo: alumnoDoc.data().saldo - monto 
+                    });
+
+                    // 2. Sumar a la tienda
+                    transaction.update(tiendaRef, { 
+                        saldo: (tiendaDoc.data().saldo || 0) + monto 
+                    });
+
+                    // 3. Registrar venta
+                    const ventaRef = doc(collection(db, "transacciones"));
+                    transaction.set(ventaRef, {
+                        emisor: alumnoDetectadoEmail,
+                        receptor: tiendaEmail,
+                        monto: monto,
+                        tipo: 'pago',
+                        fecha: new Date().toISOString(),
+                        detalles: `Compra en ${tiendaDoc.data().nombre}`
+                    });
+                });
+
+                alert("¡Cobro exitoso! ✅");
+                location.href = 'dashboard_tienda.html';
+
+            } catch (e) {
+                alert("Error: " + e);
+                reiniciarEscanner();
+            }
+        });
+
+        window.onload = iniciarEscanner;
+    </script>
+</body>
+</html>
